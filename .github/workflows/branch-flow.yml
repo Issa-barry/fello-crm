@@ -2,11 +2,9 @@ name: Flux des branches
 
 # Flux autorisé : feature/* -> dev -> formation -> production -> main
 #
-# pull_request_target : le contrôle utilise la version de confiance du dépôt,
-# une PR ne peut donc pas le modifier pour se valider elle-même.
-# Ne jamais ajouter de checkout du code de la PR dans ce workflow.
+# Les rulesets du dépôt rendent ce contrôle obligatoire avant toute fusion.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited]
     branches: [dev, formation, production, main]
 
