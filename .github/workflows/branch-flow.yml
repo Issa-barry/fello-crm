@@ -1,0 +1,49 @@
+name: Flux des branches
+
+# Flux autorisé : feature/* -> dev -> formation -> production -> main
+#
+# pull_request_target : le contrôle utilise la version de confiance du dépôt,
+# une PR ne peut donc pas le modifier pour se valider elle-même.
+# Ne jamais ajouter de checkout du code de la PR dans ce workflow.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+    branches: [dev, formation, production, main]
+
+permissions: {}
+
+jobs:
+  flux:
+    # Ce nom est exigé par les rulesets du dépôt : ne pas le changer seul.
+    name: Flux vers ${{ github.base_ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier la branche source
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$BASE" in
+            dev)        attendu='feature/*' ;;
+            formation)  attendu='dev' ;;
+            production) attendu='formation' ;;
+            main)       attendu='production' ;;
+            *) echo "::error::Branche cible inattendue : $BASE"; exit 1 ;;
+          esac
+
+          # Un fork peut avoir sa propre branche « dev » : elle ne compte pas.
+          if [[ "$BASE" != dev && "$HEAD_REPO" != "$REPO" ]]; then
+            echo "::error::Une PR vers $BASE doit venir de ce dépôt, pas d'un fork."
+            exit 1
+          fi
+
+          # $attendu sans guillemets : feature/* est un motif.
+          if [[ "$HEAD" == $attendu ]]; then
+            echo "OK : $HEAD -> $BASE"
+          else
+            echo "::error::Interdit : $HEAD -> $BASE. Seule la source $attendu est acceptée."
+            exit 1
+          fi
